@@ -18,21 +18,25 @@ This project was built to learn CRUD operations, asynchronous programming, and f
 
 ## Features
 
-- Create records
-- Read records
-- Update records
-- Delete records
-- Local JSON storage
-- Auto-increment record IDs
+-   Create records
+-   Read records
+-   Update records
+-   Delete records
+-   Local JSON database
+-   Automatic database file creation
+-   Auto-increment IDs
+-   Input validation
+-   Partial updates
+-   Async file operations
 
 ---
 
 ## Tech Stack
 
-- Node.js
-- JavaScript (ES Module)
-- fs
-- readline/promises
+-   Node.js
+-   JavaScript (ES Module)
+-   fs/promises
+-   @topcli/prompts
 
 ---
 
@@ -40,7 +44,11 @@ This project was built to learn CRUD operations, asynchronous programming, and f
 
 ```bash
 git clone https://github.com/GoJoMc/CRUD-LOCAL-DB.git
+
 cd CRUD-LOCAL-DB
+
+npm install
+
 node index.js
 ```
 
@@ -48,11 +56,21 @@ node index.js
 
 Available commands:
 
-- create
-- read
-- update
-- delete
-- exit
+-   create
+-   read
+-   update
+-   delete
+-   exit
+
+### Example Record
+
+```json
+{
+    "index": 1,
+    "name": "John Doe",
+    "age": 20
+}
+```
 
 ---
 
@@ -64,35 +82,73 @@ project/
 ├── data.json
 ├── index.js
 ├── package.json
+├── package-lock.json
 └── README.md
 ```
 
+---
+
+## Validation Rules
+
+### Name
+
+-   Letters only
+-   Supports spaces
+-   Empty value allowed during update
+
+Examples:
+
+✅John Smith
+
+✅Jane Doe
+
+❌ John123
+
+❌ John_Smith
+
+### Age
+
+-   Must be a valid number
+-   Decimal values are supported
+-   Empty value allowed during update
+
+Examples:
+
+✅ 15
+
+✅ 18.5
+
+❌ abc
+
+❌ fifteen
+
+---
+
 ## What I Learned
 
-- CRUD fundamentals
-- Async/Await
-- JSON handling
-- File system operations
-- ES Modules
-- Command Line Interface (CLI) development
+-   CRUD fundamentals
+-   Async/Await
+-   File system operations
+-   JSON parsing and serialization
+-   Input validation
+-   ES Modules
+-   Building interactive CLI applications
 
 ---
 
 ## Current Limitations
 
-- Data is stored in local JSON files only
-- No input validation
-- No automated tests
+-   Uses JSON files instead of a real database
+-   No search functionality
+-   No automated tests
 
 ---
 
 ## Future Improvements
 
-- Add input validation
-- Improve error handling
-- Add search functionality
-- Integrate @topcli/prompts
-- Refactor storage layer with lowdb
+-   Add search functionality
+-   Refactor storage layer with lowdb
+-   Automated testing
 
 ---
 

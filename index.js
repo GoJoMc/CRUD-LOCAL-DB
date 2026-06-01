@@ -1,67 +1,47 @@
 import fs from "node:fs/promises";
-import readline from "node:readline/promises";
-import { stdin as input, stdout as output } from "node:process";
+import { question, select } from "@topcli/prompts";
 
-(async (fs, readline, input, output) => {
-    const rl = readline.createInterface({ input, output });
+(async (fs, question, select) => {
     const file = "data.json";
+    const selected = ["create", "read", "update", "delete", "exit"];
 
     let running = true;
 
-    process.on("SIGINT", () => {
-        running = false;
-        console.log("\nBye!");
-        rl.close();
-    });
-
     await createDBIfNotExists(file);
-    main();
+    await main();
 
     async function main() {
         while (running) {
             try {
-                const answer = await rl.question("task : ");
+                const answer = await select("task", {
+                    choices: selected,
+                    maxVisible: 5
+                });
 
                 if (answer === "exit") {
                     running = false;
-                    rl.close();
                     break;
-                }
+                } else if (answer === "create") {
+                    const name4C = await inputAlphabet("Name : ");
 
-                if (answer === "create") {
-                    const name4C = await rl.question("Name : ");
-                    const age4C = await rl.question("Age : ");
+                    const age4C = await inputNumber("Age : ");
                     await crud("create", { name4C, age4C });
                     continue;
-                }
-
-                if (answer === "read") {
+                } else if (answer === "read") {
                     await crud("read");
                     continue;
-                }
-
-                if (answer === "update") {
-                    const id4U = await rl.question("Id : ");
-                    const name4U = await rl.question("Name : ");
-                    const age4U = await rl.question("Age : ");
+                } else if (answer === "update") {
+                    const id4U = await inputNumber("Id : ");
+                    const name4U = await inputAlphabet("Name : ", true);
+                    const age4U = await inputNumber("Age : ", true);
                     await crud("update", { id4U, name4U, age4U });
                     continue;
-                }
-
-                if (answer === "delete") {
-                    const id4D = await rl.question("Id : ");
+                } else if (answer === "delete") {
+                    const id4D = await inputNumber("Id : ");
                     await crud("delete", { id4D });
                     continue;
                 }
-
-                console.log("Unknown command");
             } catch (err) {
-                if (err.code === "ABORT_ERR") {
-                    running = false;
-                    rl.close();
-                    break;
-                }
-
                 console.error(err);
                 break;
             }
@@ -81,29 +61,19 @@ import { stdin as input, stdout as output } from "node:process";
             });
 
             console.log("Created");
-        }
-
-        if (type === "read") {
+        } else if (type === "read") {
             console.log("Result : ", db);
-        }
-
-        if (type === "update") {
-            const id4UNmbr = Number(data.id4U);
-            const user4U = db.find(u => u.index === id4UNmbr);
+        } else if (type === "update") {
+            const user4U = db.find(u => u.index === data.id4U);
 
             if (!user4U) return console.log("User not found");
 
-            if (data.name4U.trim()) user4U.name = data.name4U;
-            if (data.age4U.trim()) user4U.age = data.age4U;
+            if (data.name4U !== "") user4U.name = data.name4U;
+            if (data.age4U !== "") user4U.age = data.age4U;
 
             console.log("Updated");
-        }
-
-        if (type === "delete") {
-            const id4DNmbr = Number(data.id4D);
-            const userIndex4D = db.findIndex(
-                u => u.index.toString() === id4DNmbr
-            );
+        } else if (type === "delete") {
+            const userIndex4D = db.findIndex(u => u.index === data.id4D);
 
             if (userIndex4D === -1) return console.log("User not found");
 
@@ -118,11 +88,66 @@ import { stdin as input, stdout as output } from "node:process";
     }
 
     async function getDB(path) {
-        return JSON.parse(await fs.readFile(path, "utf-8"));
+        try {
+            return JSON.parse(await fs.readFile(path, "utf-8"));
+        } catch (err) {
+            console.log(err);
+            return [];
+        }
     }
 
     function format(json) {
         return JSON.stringify(json, null, 4);
+    }
+
+    async function inputAlphabet(text, isOptional = false) {
+        return await question(text, {
+            validators: [
+                {
+                    validate: value => {
+                        if (isOptional && value === "") return;
+
+                        const alphabet = /^[\p{L}\s]+$/u;
+                        if (!alphabet.test(value)) {
+                            return "not a alphabet";
+                        }
+                    }
+                }
+            ]
+        });
+    }
+
+    async function inputNumber(text, isOptional = false) {
+        return await question(text, {
+            transformer: {
+                transform(input) {
+                    if (isOptional && input.trim() === "") {
+                        return {
+                            isValid: true,
+                            transformed: ""
+                        };
+                    }
+                    if (input.trim() === "")
+                        return {
+                            isValid: false,
+                            error: "not a number"
+                        };
+
+                    const parsed = Number(input.replace(",", "."));
+                    if (Number.isNaN(parsed)) {
+                        return {
+                            isValid: false,
+                            error: "not a number"
+                        };
+                    }
+
+                    return {
+                        isValid: true,
+                        transformed: parsed
+                    };
+                }
+            }
+        });
     }
 
     async function createDBIfNotExists(path) {
@@ -135,4 +160,4 @@ import { stdin as input, stdout as output } from "node:process";
             console.log("data.json created!");
         }
     }
-})(fs, readline, input, output);
+})(fs, question, select);
